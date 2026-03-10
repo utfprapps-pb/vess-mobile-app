@@ -1,0 +1,103 @@
+CREATE TABLE ConfiguracaoEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    nome TEXT,
+    email TEXT,
+    pais TEXT,
+    cidadeEestado TEXT,
+    idioma TEXT,
+    dataCriacao TEXT,
+    dataAtualizacao TEXT,
+    status TEXT NOT NULL DEFAULT 'PENDING',
+    serverId INTEGER
+);
+
+CREATE TABLE AvaliacaoEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    configuracao_id INTEGER,
+    nomeAvaliacao TEXT,
+    dataInicio TEXT,
+    dataFim TEXT,
+    dataCriacao TEXT,
+    resumoAvaliacao TEXT,
+    descricaoManejoLocal TEXT,
+    totalAmostras INTEGER,
+    escoreMedioGeral REAL,
+    avaliador TEXT,
+    informacoes TEXT,
+    status TEXT NOT NULL DEFAULT 'PENDING',
+    serverId INTEGER,
+    FOREIGN KEY(configuracao_id) REFERENCES ConfiguracaoEntity(id)
+);
+
+CREATE TABLE AmostraEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    avaliacao_id INTEGER NOT NULL,
+    nomeAmostra TEXT NOT NULL,
+    numeroCamadas INTEGER NOT NULL,
+    arquivoUpload TEXT,
+    escoreQeVess REAL,
+    descricaoManejo TEXT,
+    dataAvaliacao TEXT NOT NULL,
+    ordemAmostra INTEGER NOT NULL,
+    localizacao TEXT NOT NULL,
+    FOREIGN KEY(avaliacao_id) REFERENCES AvaliacaoEntity(id) ON DELETE CASCADE
+);
+
+CREATE TABLE CamadaEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    amostra_id INTEGER NOT NULL,
+    numeroCamada INTEGER NOT NULL,
+    comprimentoCm REAL NOT NULL,
+    notaCamada INTEGER NOT NULL,
+    FOREIGN KEY(amostra_id) REFERENCES AmostraEntity(id) ON DELETE CASCADE
+);
+
+insertConfiguracao:
+INSERT OR REPLACE INTO ConfiguracaoEntity(id, nome, email, pais, cidadeEestado, idioma, dataCriacao, dataAtualizacao, status, serverId)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+selectConfiguracao:
+SELECT * FROM ConfiguracaoEntity LIMIT 1;
+
+selectConfiguracaoById:
+SELECT * FROM ConfiguracaoEntity WHERE id = ?;
+
+
+selectPendingConfiguracoes:
+SELECT * FROM ConfiguracaoEntity WHERE status = 'PENDING' OR serverId IS NULL;
+
+updateConfiguracaoStatus:
+UPDATE ConfiguracaoEntity SET status = ?, serverId = ? WHERE id = ?;
+
+
+insertAvaliacao:
+INSERT INTO AvaliacaoEntity(configuracao_id, nomeAvaliacao, dataInicio, dataFim, dataCriacao, resumoAvaliacao, descricaoManejoLocal, totalAmostras, escoreMedioGeral, avaliador, informacoes, status, serverId)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAllAvaliacoes:
+SELECT * FROM AvaliacaoEntity ORDER BY dataCriacao DESC;
+
+selectAvaliacaoById:
+SELECT * FROM AvaliacaoEntity WHERE id = ?;
+
+insertAmostra:
+INSERT INTO AmostraEntity(avaliacao_id, nomeAmostra, numeroCamadas, arquivoUpload, escoreQeVess, descricaoManejo, dataAvaliacao, ordemAmostra, localizacao)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAmostrasByAvaliacaoId:
+SELECT * FROM AmostraEntity WHERE avaliacao_id = ? ORDER BY ordemAmostra ASC;
+
+insertCamada:
+INSERT INTO CamadaEntity(amostra_id, numeroCamada, comprimentoCm, notaCamada)
+VALUES (?, ?, ?, ?);
+
+selectCamadasByAmostraId:
+SELECT * FROM CamadaEntity WHERE amostra_id = ? ORDER BY numeroCamada ASC;
+
+selectAllAvaliacoesForSync:
+SELECT * FROM AvaliacaoEntity WHERE status = 'PENDING';
+
+updateAvaliacaoStatus:
+UPDATE AvaliacaoEntity SET status = ?, serverId = ? WHERE id = ?;
+
+getLastInsertId:
+SELECT last_insert_rowid();
